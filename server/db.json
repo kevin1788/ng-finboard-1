@@ -280,12 +280,12 @@
   ],
   "user": {
     "id": "1",
-    "name": "Kevin Ciang edit",
+    "name": "Kevin Ciang",
     "email": "kevin@example.com",
     "role": "admin",
     "timezone": "Asia/Singapore",
     "preferences": {
-      "emailAlerts": false,
+      "emailAlerts": true,
       "pushNotifications": false,
       "monthlyDigest": false,
       "darkMode": false

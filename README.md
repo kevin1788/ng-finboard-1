@@ -54,6 +54,8 @@ npm start
 npm run build
 ```
 
+> No backend process required — all data is served from static mock files in `src/app/mock-data/`.
+
 ---
 
 ## Project Structure
@@ -66,15 +68,26 @@ src/
 │   │   ├── kpi-card/           # KPI metric card
 │   │   ├── portfolio-chart/    # Line chart with range toggle
 │   │   └── transaction-table/  # Sortable/paginated table
-│   ├── mock/                   # ← Replace these with API services
-│   │   ├── kpi.ts
+│   ├── core/
+│   │   ├── services/           # Data services (return of() with mock data)
+│   │   └── stores/             # NgRx SignalStore (auth/user state)
+│   ├── mock-data/              # Static typed mock data
+│   │   ├── transactions.ts
 │   │   ├── portfolio.ts
-│   │   └── transactions.ts
+│   │   ├── reports.ts
+│   │   └── user.ts
 │   ├── models/
 │   │   ├── kpi.model.ts
-│   │   └── transaction.model.ts
+│   │   ├── portfolio.model.ts
+│   │   ├── report.model.ts
+│   │   ├── transaction.model.ts
+│   │   └── user.model.ts
 │   └── pages/
-│       └── dashboard/          # Main dashboard view
+│       ├── dashboard/
+│       ├── portfolio/
+│       ├── reports/
+│       ├── settings/
+│       └── transactions/
 ├── styles.scss                 # Global theme + Angular Material
 └── tailwind.css                # Tailwind v4 entry point
 ```
@@ -195,13 +208,16 @@ The `AppShellComponent` toggles dark mode by calling `document.body.classList.ad
 
 ## Mock Data
 
-All mock data lives in `/src/app/mock/` and is clearly annotated with `// TODO:` comments pointing to the equivalent API call:
+All mock data lives in `src/app/mock-data/` as typed TypeScript constants — no backend process needed:
 
-| File | Contents | Replace with |
+| File | Contents | Used by |
 |---|---|---|
-| `transactions.ts` | 20 sample transactions | `TransactionService.getTransactions()` |
-| `kpi.ts` | 4 KPI metrics | `KpiService.getMetrics()` |
-| `portfolio.ts` | 12-month portfolio values | `PortfolioService.getTimeSeries(range)` |
+| `transactions.ts` | 20 investment transactions | `TransactionService` |
+| `portfolio.ts` | Portfolio summary + allocation | `PortfolioService` |
+| `reports.ts` | 5 financial reports | `ReportsService` |
+| `user.ts` | Current user profile + preferences | `UserService` |
+
+Services return `of(data)` from RxJS, preserving the `Observable<T>` contract so TanStack Query and NgRx SignalStore work without changes.
 
 ---
 
@@ -215,35 +231,6 @@ All mock data lives in `/src/app/mock/` and is clearly annotated with `// TODO:`
 
 ---
 
-## API & Local Backend
-
-This project uses **[json-server](https://github.com/typicode/json-server)** as a zero-config REST API for local development. All data lives in `server/db.json`.
-
-### Running both servers
-
-```bash
-# Terminal 1 — mock REST API on http://localhost:3000
-npm run server
-
-# Terminal 2 — Angular dev server on http://localhost:4200
-npm start
-```
-
-### Available endpoints
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/transactions` | All transactions (supports `?status=` and `?q=` filters) |
-| `GET` | `/portfolio` | Portfolio summary, allocation, and monthly returns |
-| `GET` | `/reports` | All reports |
-| `POST` | `/reports` | Create a new report |
-| `GET` | `/user` | Current user profile + preferences |
-| `PATCH` | `/user` | Update user profile / preferences |
-
-### Backend deployment (Railway)
-
-A `Procfile` is included for deploying json-server to [Railway](https://railway.app/).
-After deploying, update `src/environments/environment.prod.ts` with your Railway URL.
 
 ---
 
@@ -259,8 +246,8 @@ After deploying, update `src/environments/environment.prod.ts` with your Railway
 ### Data flow
 
 ```
-json-server (port 3000)
-    ↓  HttpClient
+src/app/mock-data/*.ts  (static typed constants)
+    ↓  of()  (RxJS)
 TransactionService / PortfolioService / ReportsService / UserService
     ↓  Observable → lastValueFrom()
 TanStack injectQuery / injectMutation        NgRx AuthStore
